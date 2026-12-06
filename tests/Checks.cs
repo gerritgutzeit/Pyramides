@@ -13,7 +13,7 @@ static class Checks
             g.Clear(Color.Gray);
             int hint = 114;
             Reading r;
-            Require(Recognition.Read(b, 1440, Training.None, ref hint, out r) == Training.None, "Leerlauf");
+            Require(Recognition.Read(b, 1440, Training.None, ref hint, out r) == Training.None, "Idle");
             g.FillRectangle(Brushes.Black, 40, 84, 750, 58);
             int x = 420;
             int[] widths = {38, 38, 64, 38, 38};
@@ -25,11 +25,11 @@ static class Checks
             }
             using (var needle = new SolidBrush(Color.FromArgb(253,245,219))) g.FillRectangle(needle, 274, 84, 7, 58);
             Require(Recognition.Read(b, 1440, Training.None, ref hint, out r) == Training.Gains, "Gains");
-            Require(Recognition.Read(b, 1440, Training.Treadmill, ref hint, out r) == Training.None, "Manuell Laufband");
+            Require(Recognition.Read(b, 1440, Training.Treadmill, ref hint, out r) == Training.None, "Manual treadmill");
             g.Clear(Color.FromArgb(210,179,139));
             using (var dark = new SolidBrush(Color.FromArgb(64,49,32))) g.FillRectangle(dark, 180, 90, 460, 36);
             using (var red = new SolidBrush(Color.FromArgb(198,53,28))) g.FillRectangle(red, 390, 87, 6, 43);
-            Require(Recognition.Read(b, 1440, Training.None, ref hint, out r) == Training.Treadmill, "Laufband");
+            Require(Recognition.Read(b, 1440, Training.None, ref hint, out r) == Training.Treadmill, "Treadmill");
         }
         var timing = new Timing();
         var sample = new Reading {Center=500, Width=48, EdgeRed=200};
@@ -40,14 +40,14 @@ static class Checks
             double due = timing.Deadline(sample, ms, ms);
             if (!double.IsInfinity(due)) { hits++; timing.Sent(sample, due); }
         }
-        Require(hits == 1, "Ein Klick pro Durchlauf");
+        Require(hits == 1, "One click per crossing");
         using (var frame = new Bitmap(900,506))
         using (var g = Graphics.FromImage(frame)) {
             IntroArt.Paint(g, frame.Size, 0);
             var first = frame.GetPixel(300,360);
             IntroArt.Paint(g, frame.Size, 3200);
-            Require(first != frame.GetPixel(300,360) || frame.GetPixel(32,320) != first, "Startfilm");
+            Require(first != frame.GetPixel(300,360) || frame.GetPixel(32,320) != first, "Opening film");
         }
-        Console.WriteLine("OK: Leerlauf, Gains, Laufband, manuelle Auswahl, Timing und Startfilm.");
+        Console.WriteLine("Passed: idle, Gains, treadmill, manual mode, timing and intro.");
     }
 }

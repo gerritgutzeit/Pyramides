@@ -376,7 +376,7 @@ sealed class TrainingOverlay : Form
 
     public TrainingOverlay()
     {
-        Text = "PYRAMIDES · Trainingsanzeige";
+        Text = "PYRAMIDES · Training overlay";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
@@ -407,9 +407,9 @@ sealed class TrainingOverlay : Form
             if (Visible) Hide();
             return;
         }
-        string title = mode + (!active ? "  ·  Pause" : found == Training.None ? "  ·  Wartet" : "  ·  Aktiv");
-        string keys = modeKey ? "F9 Wechseln" : "Wechsel im Hilfefenster";
-        keys += pauseKey ? (active ? "     F8 Pause" : "     F8 Weiter") : "     Pause im Fenster";
+        string title = mode + (!active ? "  ·  Paused" : found == Training.None ? "  ·  Waiting" : "  ·  Active");
+        string keys = modeKey ? "F9 Switch" : "Switch in app";
+        keys += pauseKey ? (active ? "     F8 Pause" : "     F8 Resume") : "     Pause in app";
         var color = !active || found == Training.None ? Color.Silver :
             found == Training.Treadmill ? Identity.Lilac : Identity.Lime;
         if (titleLine != title || keysLine != keys)
@@ -449,6 +449,19 @@ sealed class TrainingOverlay : Form
 
 sealed class Helper : Form
 {
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        if (!SystemInformation.HighContrast)
+        {
+            int dark = 1;
+            DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int)); // DWMWA_USE_IMMERSIVE_DARK_MODE
+        }
+    }
+
     readonly Button toggle = new Button();
     readonly Button switchMode = new Button();
     readonly TrainingOverlay overlay = new TrainingOverlay();
@@ -459,7 +472,7 @@ sealed class Helper : Form
     readonly object inputLock = new object();
     volatile bool active = true, closing;
     volatile int generation;
-    volatile string status = "Bereit. Wechsle ins Spiel und öffne das Training.";
+    volatile string status = "Ready. Switch to the game and start a workout.";
     bool hotkey, modeHotkey;
     volatile Training manualOverride, detected;
     int taps;
@@ -468,8 +481,8 @@ sealed class Helper : Form
         get
         {
             Training mode = manualOverride == Training.None ? detected : manualOverride;
-            if (mode == Training.None) return "Automatik";
-            return (manualOverride == Training.None ? "Auto · " : "") + (mode == Training.Treadmill ? "Laufband" : "Gains");
+            if (mode == Training.None) return "Automatic";
+            return (manualOverride == Training.None ? "Auto · " : "") + (mode == Training.Treadmill ? "Treadmill" : "Gains");
         }
     }
     Thread worker;
@@ -500,15 +513,15 @@ sealed class Helper : Form
         StartPosition = FormStartPosition.CenterScreen;
         var header = new BrandHeader { Bounds = new Rectangle(0, 0, 500, 106) };
         state.SetBounds(18, 122, 464, 52);
-        state.Text = "Bereit. Wechsle ins Spiel und öffne das Training.";
+        state.Text = "Ready. Switch to the game and start a workout.";
         count.SetBounds(18, 181, 464, 30);
         count.ForeColor = Identity.Lilac;
-        count.Text = "Automatische Klicks: 0";
+        count.Text = "Automatic clicks: 0";
         switchMode.SetBounds(18, 221, 464, 48);
         switchMode.Click += delegate { Switch(); };
         toggle.SetBounds(18, 283, 264, 52);
         toggle.Click += delegate { Toggle(); };
-        var close = new Button { Text = "Beenden" };
+        var close = new Button { Text = "Quit" };
         close.SetBounds(296, 283, 186, 52);
         close.Click += delegate { Close(); };
         Identity.Button(switchMode, false);
@@ -519,7 +532,7 @@ sealed class Helper : Form
             hotkey = Native.RegisterHotKey(Handle, 1, 0x4000, (uint)Keys.F8);
             modeHotkey = Native.RegisterHotKey(Handle, 2, 0x4000, (uint)Keys.F9);
             UpdateButton();
-            worker = new Thread(Run) { IsBackground = true, Name = "Trainingsbalken" };
+            worker = new Thread(Run) { IsBackground = true, Name = "Training bar" };
             worker.Start();
             display.Interval = 150;
             display.Tick += delegate {
@@ -529,9 +542,9 @@ sealed class Helper : Form
                     Show();
                     Activate();
                 }
-                state.Text = active ? status : "Pausiert.";
-                count.Text = ModeName + "  ·  Klicks: " + Volatile.Read(ref clicks) + "  ·  W: " + Volatile.Read(ref taps);
-                Text = "PYRAMIDES – " + count.Text + (active ? "" : " · Pause");
+                state.Text = active ? status : "Paused.";
+                count.Text = ModeName + "  ·  Clicks: " + Volatile.Read(ref clicks) + "  ·  W: " + Volatile.Read(ref taps);
+                Text = "PYRAMIDES – " + count.Text + (active ? "" : " · Paused");
                 overlay.RefreshForGame(ModeName, detected, active, modeHotkey, hotkey);
             };
             display.Start();
@@ -556,9 +569,9 @@ sealed class Helper : Form
 
     void UpdateButton()
     {
-        toggle.Text = (active ? "Pause" : "Weiter") + (hotkey ? " (F8)" : "");
-        switchMode.Text = (manualOverride == Training.None ? "Nur Gains" :
-            manualOverride == Training.Gains ? "Nur Laufband" : "Automatik einschalten") + (modeHotkey ? " (F9)" : "");
+        toggle.Text = (active ? "Pause" : "Resume") + (hotkey ? " (F8)" : "");
+        switchMode.Text = (manualOverride == Training.None ? "Gains only" :
+            manualOverride == Training.Gains ? "Treadmill only" : "Enable automatic mode") + (modeHotkey ? " (F9)" : "");
         overlay.RefreshForGame(ModeName, detected, active, modeHotkey, hotkey);
     }
 
@@ -571,14 +584,14 @@ sealed class Helper : Form
             detected = Training.None;
             generation++;
         }
-        status = "Warte auf das Training.";
+        status = "Waiting for a workout.";
         UpdateButton();
     }
 
     void Toggle()
     {
         lock (inputLock) { active = !active; generation++; }
-        state.Text = active ? "Bereit. Wechsle ins Spiel." : "Pausiert.";
+        state.Text = active ? "Ready. Switch to the game." : "Paused.";
         UpdateButton();
     }
 
@@ -612,7 +625,7 @@ sealed class Helper : Form
         if (!Native.Game(hwnd))
         {
             detected = Training.None;
-            status = "Bereit. Wechsle ins Spiel und öffne das Training.";
+            status = "Ready. Switch to the game and start a workout.";
             lastWindow = IntPtr.Zero;
             return 90;
         }
@@ -672,10 +685,10 @@ sealed class Helper : Form
                     detected = Training.None;
                     trackedY = -1;
                     timing = new Timing();
-                    status = "Warte auf das Training.";
+                    status = "Waiting for a workout.";
                     return 0;
                 }
-                status = "Warte auf das Training.";
+                status = "Waiting for a workout.";
                 return 32;
             }
             if (version != generation || !active) return 1;
@@ -683,12 +696,12 @@ sealed class Helper : Form
             {
                 reads = fresh = 0;
                 lastReport = seen;
-                status = found == Training.Gains ? "Gains erkannt." : "Laufband erkannt.";
+                status = found == Training.Gains ? "Gains detected." : "Treadmill detected.";
                 detected = found;
             }
             if (found == Training.Treadmill)
             {
-                status = "Laufband erkannt. W wird automatisch getippt.";
+                status = "Treadmill detected. Tapping W.";
                 lock (inputLock)
                 {
                     if (closing || !active || generation != version || !Native.PressW(hwnd)) return 16;
@@ -708,7 +721,7 @@ sealed class Helper : Form
             if (seen - lastReport >= 1000)
             {
                 double seconds = (seen - lastReport) / 1000.0;
-                status = string.Format("Training aktiv · {0:F0} Prüfungen/s\n{1:F0} neue Nadelpositionen/s", reads / seconds, fresh / seconds);
+                status = string.Format("Training active · {0:F0} checks/s\n{1:F0} new needle positions/s", reads / seconds, fresh / seconds);
                 lastReport = seen;
                 reads = fresh = 0;
             }
@@ -731,7 +744,7 @@ sealed class Helper : Form
         catch (System.ComponentModel.Win32Exception)
         {
             detected = Training.None;
-            status = "Warte auf das sichtbare Spielfenster.";
+            status = "Waiting for the game window.";
             lastWindow = IntPtr.Zero;
             return 160;
         }
@@ -740,6 +753,11 @@ sealed class Helper : Form
 
 static class Program
 {
+    static bool HasOption(string[] args, string name, string legacyName)
+    {
+        return Array.IndexOf(args, name) >= 0 || Array.IndexOf(args, legacyName) >= 0;
+    }
+
     [STAThread] static void Main(string[] args)
     {
         try { Native.SetProcessDpiAwarenessContext(new IntPtr(-4)); }
@@ -750,14 +768,14 @@ static class Program
             bool primary;
             try { primary = mutex.WaitOne(0); }
             catch (AbandonedMutexException) { primary = true; }
-            bool minimized = Array.IndexOf(args, "--im-spiel") >= 0;
+            bool minimized = HasOption(args, "--in-game", "--im-spiel");
             if (!primary && minimized) return;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            if (!minimized && Array.IndexOf(args, "--ohne-intro") < 0 && Intro.MotionAllowed())
+            if (!minimized && !HasOption(args, "--skip-intro", "--ohne-intro") && Intro.MotionAllowed())
                 using (var intro = new Intro()) intro.ShowDialog();
             if (!primary) { show.Set(); return; }
-            using (var helper = new Helper(Array.IndexOf(args, "--laufband") >= 0, show))
+            using (var helper = new Helper(HasOption(args, "--treadmill", "--laufband"), show))
             {
                 if (minimized)
                     helper.WindowState = FormWindowState.Minimized;

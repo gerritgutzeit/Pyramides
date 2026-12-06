@@ -74,9 +74,9 @@ internal static class IntroArt
         using (var paper = new SolidBrush(Color.FromArgb(Alpha(caption), Identity.Paper)))
         using (var lime = new SolidBrush(Color.FromArgb(Alpha(caption), Identity.Lime)))
         {
-            g.DrawString("TRAININGSASSISTENZ", mono, lime, 80, 36);
+            g.DrawString("TRAINING ASSIST", mono, lime, 80, 36);
             g.DrawString("How They Built the Pyramids", font, paper, 32, 455);
-            g.DrawString("Esc  /  Überspringen", mono, paper, 712, 455);
+            g.DrawString("Esc  /  Skip intro", mono, paper, 712, 455);
         }
         using (var pen = new Pen(Color.FromArgb(75, Identity.Paper)))
             g.DrawLine(pen, 33, 440, 867, 440);
@@ -100,7 +100,7 @@ sealed class Intro : Form
     internal Intro()
     {
         Text = "PYRAMIDES";
-        AccessibleName = "PYRAMIDES Startanimation. Escape überspringt das Intro.";
+        AccessibleName = "PYRAMIDES opening sequence. Press Escape to skip.";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.None;

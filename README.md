@@ -1,22 +1,20 @@
 # PYRAMIDES
 
-![PYRAMIDES mit dreiteiligem Glasprisma](site/assets/intro-poster.jpg)
+![The three-tier PYRAMIDES prism in the opening sequence](site/assets/intro-poster.jpg)
 
-PYRAMIDES ist eine lokale Windows-Trainingsassistenz für *How They Built the Pyramids*. Sie erkennt den sichtbaren Trainingsbalken, klickt bei Gains im Zielfeld und tippt auf dem Laufband wiederholt W. Außerhalb der beiden Übungen wartet sie. Ein kleines Overlay zeigt Modus und Pause an.
+PYRAMIDES is a Windows training assistant for *How They Built the Pyramids*. It clicks when the Gains needle reaches the gold zone and taps **W** on the treadmill. Open either workout and the app switches modes automatically. A small overlay shows which workout it sees and whether assistance is active.
 
-[Markenhandbuch](docs/MARKENHANDBUCH.md) · [Website](site/index.html) · [Build und GitHub Pages](docs/BUILD.md) · [Startfilm](site/assets/intro.mp4)
+## Play
 
-## Spielen
+1. Download `PYRAMIDES.exe` from the Assets section of a GitHub Release, or open `dist/PYRAMIDES.exe` after a local build.
+2. Switch to the game and open a workout. Automatic mode is on at startup.
+3. Press **F8** to pause or resume. Press **F9** to cycle through Automatic → Gains → Treadmill → Automatic. Both controls are also available in the app window.
 
-1. Starte die gebaute Datei `dist/PYRAMIDES.exe`. Die Startsequenz dauert 3,6 Sekunden. Ein Klick, die Leertaste oder Esc überspringt sie.
-2. Wechsle ins Spiel und öffne das Training. Die Automatik ist beim normalen Start bereits aktiv.
-3. Mit **F8** pausierst du oder setzt das Training fort. **F9** wechselt durch *Automatik → nur Gains → nur Laufband → Automatik*. Beide Funktionen stehen auch im Hilfefenster bereit.
+Press **Esc** to skip the opening film. PYRAMIDES skips it automatically when Windows animations are off or a high-contrast theme is active. The app reads a small area of the visible game window in memory. Screen captures stay on your PC and are discarded after analysis.
 
-Die Auswertung erfolgt im Arbeitsspeicher auf deinem PC. Das Programm liest einen Ausschnitt des sichtbaren Spielfensters und sendet Maus- oder Tastatureingaben, wenn das passende Training erkannt wurde. Die App speichert die Bildausschnitte nicht.
+## Build locally
 
-## Aus dem Quellcode starten
-
-Unter 64-Bit-Windows mit .NET Framework 4.8 und PowerShell im Projektordner ausführen.
+Run these commands from the project directory on 64-bit Windows with PowerShell and .NET Framework 4.8.
 
 ```powershell
 .\scripts\build.ps1 -Verify
@@ -24,17 +22,21 @@ Unter 64-Bit-Windows mit .NET Framework 4.8 und PowerShell im Projektordner ausf
 .\dist\PYRAMIDES.exe
 ```
 
-Der Build erzeugt die EXE mit eingebettetem App-Symbol, Foto und Vektorzeichen. Ein weiterer normaler Start öffnet das vorhandene Hilfefenster. Für einen direkten Einstieg eignet sich `--ohne-intro`, für laufendes Training `--im-spiel`. Bei deaktivierten Windows-Animationen oder aktivem Kontrastdesign entfällt das Intro automatisch.
+Open [the local website](site/index.html) after building. Its download button serves the same EXE. Its artwork, fonts and film work offline.
 
-## Projektstruktur
+## Release on GitHub
 
-| Ordner | Inhalt |
+Push a version tag such as `v1.2.3` to trigger a Windows build from that revision. GitHub Actions tests the app, verifies the download and publishes **PYRAMIDES.exe** and **SHA256SUMS.txt** as release assets. The release tag also supplies the version shown in the EXE’s properties. The [build and release guide](docs/BUILD.md) covers tagging, checksum verification and the optional GitHub Pages deployment.
+
+## Explore the project
+
+| Directory | Contents |
 | --- | --- |
-| `src/` | WinForms-App, optische Erkennung, Eingabe, Overlay und Startanimation |
-| `site/` | Statische Landingpage und visuelles Markenhandbuch |
-| `site/assets/` | SVG-Master, Keyvisual, Startfilm und Webgestaltung |
-| `scripts/` | Build, Icon- und Bildexport, Prüfung der Website |
-| `tests/` | Prüfungen für Trainingsarten, Klickzeitpunkt und Intro |
-| `.github/workflows/` | Windows-Build, Tests, optionaler Pages-Deploy |
+| `src/` | WinForms interface, workout recognition, inputs, overlay and opening sequence |
+| `site/` | Dark-mode website and visual brand guide |
+| `site/assets/` | Vector masters, campaign image and opening film |
+| `scripts/` | Windows build, artwork export, site verification and Pages staging |
+| `tests/` | Workout, timing and animation checks |
+| `.github/workflows/` | Windows builds, tagged releases and optional Pages deployment |
 
-Die Webvorschau lässt sich nach dem Build direkt über `site/index.html` öffnen. Alle Medien, Schriften-Fallbacks und Downloads funktionieren ohne externe Webdienste.
+[Brand manual](docs/MARKENHANDBUCH.md) · [Visual brand guide](site/marke.html) · [Opening film](site/assets/intro.mp4)

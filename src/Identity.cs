@@ -21,7 +21,7 @@ internal static class Identity
     static Stream Resource(string name)
     {
         var stream = typeof(Identity).Assembly.GetManifestResourceStream("PYRAMIDES." + name);
-        if (stream == null) throw new InvalidDataException("Fehlende Markenressource: " + name);
+        if (stream == null) throw new InvalidDataException("Missing brand resource: " + name);
         return stream;
     }
 
@@ -59,7 +59,7 @@ internal static class Identity
                     outline.AddBezier(current, first, second, end); current = end;
                 }
                 else if (command == "Z") outline.CloseFigure();
-                else throw new InvalidDataException("Unbekannter SVG-Befehl: " + command);
+                else throw new InvalidDataException("Unsupported SVG command: " + command);
             }
         }
         return outline;
