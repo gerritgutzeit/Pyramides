@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 501 66" role="img" aria-labelledby="name"><title id="name">PYRAMIDES</title>
+<g fill="#161319" fill-rule="evenodd">
+<path d="M 0 2 L 28 2 C 45 2 52 11 52 24 C 52 39 42 46 27 46 L 16 46 L 16 64 L 0 64 Z M 16 15 L 16 33 L 27 33 C 34 33 36 30 36 24 C 36 18 33 15 27 15 Z"/>
+<path transform="translate(51 0)" d="M 0 2 L 18 2 L 31 25 L 45 2 L 63 2 L 39 40 L 39 64 L 23 64 L 23 40 Z"/>
+<path transform="translate(116 0)" d="M 0 2 L 29 2 C 44 2 52 10 52 23 C 52 33 47 39 39 42 L 56 64 L 36 64 L 22 45 L 16 45 L 16 64 L 0 64 Z M 16 15 L 16 32 L 27 32 C 34 32 36 29 36 23 C 36 18 33 15 27 15 Z"/>
+<path transform="translate(171 0)" d="M 0 64 L 24 2 L 41 2 L 65 64 L 47 64 L 44 54 L 21 54 L 17 64 Z M 26 41 L 39 41 L 33 22 Z"/>
+<path transform="translate(239 0)" d="M 0 64 L 0 2 L 16 2 L 32 28 L 48 2 L 64 2 L 64 64 L 48 64 L 48 29 L 32 53 L 16 29 L 16 64 Z"/>
+<path transform="translate(310 0)" d="M 0 2 L 17 2 L 17 28 L 0 53 Z M 17 39 L 17 64 L 0 64 Z"/>
+<path transform="translate(334 0)" d="M 0 2 L 25 2 C 45 2 56 15 56 33 C 56 52 44 64 25 64 L 0 64 Z M 16 16 L 16 50 L 24 50 C 34 50 40 44 40 33 C 40 22 34 16 24 16 Z"/>
+<path transform="translate(396 0)" d="M 0 2 L 42 2 L 42 15 L 16 15 L 16 26 L 39 26 L 39 39 L 16 39 L 16 51 L 43 51 L 43 64 L 0 64 Z"/>
+<path transform="translate(442 0)" d="M 2 55 L 11 44 C 18 50 26 53 33 52 C 38 52 41 50 41 47 C 41 43 37 42 26 39 C 12 36 4 31 4 20 C 4 7 15 0 30 1 C 40 1 48 4 55 10 L 47 21 C 41 17 35 14 29 14 C 23 14 20 16 20 19 C 20 23 24 24 36 27 C 49 30 57 35 57 46 C 57 58 47 65 32 65 C 20 65 10 62 2 55 Z"/>
+</g></svg>

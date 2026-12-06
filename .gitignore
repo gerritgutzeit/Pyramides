@@ -1,0 +1,10 @@
+/obj/
+/dist/
+/site/downloads/
+/Klickhilfe.exe
+/Klickhilfe.neu.exe
+*.user
+*.suo
+.vs/
+Thumbs.db
+.DS_Store

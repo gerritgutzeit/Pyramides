@@ -1,0 +1,59 @@
+name: Windows build and Pages
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_pages:
+        description: "Geprüfte Website auf GitHub Pages veröffentlichen"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: App bauen und Trainingserkennung prüfen
+        shell: pwsh
+        run: ./scripts/build.ps1 -Verify
+      - name: Webdateien und Download prüfen
+        shell: pwsh
+        run: ./scripts/check-site.ps1
+      - name: Windows-App bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: PYRAMIDES-Windows
+          path: dist/PYRAMIDES.exe
+          if-no-files-found: error
+      - name: Pages konfigurieren
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_pages && github.ref_name == github.event.repository.default_branch
+        uses: actions/configure-pages@v5
+      - name: Website mit geprüftem Download bündeln
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_pages && github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_pages && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: GitHub Pages veröffentlichen
+        id: deployment
+        uses: actions/deploy-pages@v4
