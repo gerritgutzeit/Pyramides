@@ -298,6 +298,29 @@ static class Native
                name.ToString() == "How They Built the Pyramids";
     }
 
+    [DllImport("user32")] public static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32")] static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
+    [DllImport("user32", CharSet = CharSet.Unicode)]
+    static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr key, IntPtr data);
+
+    public static bool CaptureClient(IntPtr hwnd, Graphics target)
+    {
+        target.Clear(Color.Black);
+        IntPtr dc = target.GetHdc();
+        try { return PrintWindow(hwnd, dc, 3); } // PW_CLIENTONLY | PW_RENDERFULLCONTENT
+        finally { target.ReleaseHdc(dc); }
+    }
+
+    public static bool WindowInput(IntPtr hwnd, bool treadmill, bool down, Point point)
+    {
+        if (!Game(hwnd) || (down && IsIconic(hwnd))) return false;
+        if (treadmill)
+            return PostMessage(hwnd, down ? 0x100u : 0x101u, (IntPtr)0x57,
+                (IntPtr)(down ? 0x00110001 : unchecked((int)0xc0110001)));
+        return PostMessage(hwnd, down ? 0x201u : 0x202u, down ? (IntPtr)1 : IntPtr.Zero,
+            (IntPtr)((point.Y << 16) | (point.X & 0xffff)));
+    }
+
     static bool MouseEvent(uint flags)
     {
         var input = new Input { Data = new Payload { Mouse = new Mouse { Flags = flags } } };
@@ -490,7 +513,17 @@ sealed class Helper : Form
     Graphics graphics;
     Timing timing = new Timing();
     int hint = -1, clicks;
-    IntPtr lastWindow;
+    IntPtr lastWindow, boundGame;
+    bool wasBackground;
+    Bitmap windowFrame;
+    Graphics windowGraphics;
+    void ClearWindowFrame()
+    {
+        if (windowGraphics != null) windowGraphics.Dispose();
+        if (windowFrame != null) windowFrame.Dispose();
+        windowGraphics = null;
+        windowFrame = null;
+    }
     Rectangle region;
     int trackedY = -1;
     Size clientSize;
@@ -616,16 +649,20 @@ sealed class Helper : Form
                 wait.Sleep(delay);
             }
         }
-        finally { ClearCapture(); }
+        finally { ClearCapture(); ClearWindowFrame(); }
     }
 
     double Poll(PreciseWait wait, int version)
     {
         IntPtr hwnd = Native.GetForegroundWindow();
-        if (!Native.Game(hwnd))
+        bool background = !Native.Game(hwnd);
+        if (!background) boundGame = hwnd;
+        else hwnd = boundGame;
+        if (!Native.Game(hwnd) || Native.IsIconic(hwnd))
         {
             detected = Training.None;
-            status = "Ready. Switch to the game and start a workout.";
+            status = Native.Game(hwnd) ? "Restore the game window to continue." : "Switch to the game once to bind its window.";
+            ClearWindowFrame();
             lastWindow = IntPtr.Zero;
             return 90;
         }
@@ -639,10 +676,12 @@ sealed class Helper : Form
             return 90;
         }
         Size size = new Size(bounds.Right, bounds.Bottom);
-        if (hwnd != lastWindow || size != clientSize)
+        if (hwnd != lastWindow || size != clientSize || background != wasBackground)
         {
             lastWindow = hwnd;
             clientSize = size;
+            wasBackground = background;
+            ClearWindowFrame();
             detected = Training.None;
             trackedY = -1;
             timing = new Timing();
@@ -671,7 +710,23 @@ sealed class Helper : Form
                 graphics = Graphics.FromImage(capture);
                 hint = (trackedY < 0 ? (int)(bounds.Bottom * 0.853) : trackedY) - region.Top;
             }
-            graphics.CopyFromScreen(origin.X + region.Left, origin.Y + region.Top, 0, 0, region.Size);
+            if (background)
+            {
+                if (windowFrame == null)
+                {
+                    windowFrame = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppRgb);
+                    windowGraphics = Graphics.FromImage(windowFrame);
+                }
+                if (!Native.CaptureClient(hwnd, windowGraphics))
+                {
+                    detected = Training.None;
+                    lastWindow = IntPtr.Zero;
+                    status = "Background capture unavailable. Switch back to the game.";
+                    return 200;
+                }
+                graphics.DrawImage(windowFrame, new Rectangle(Point.Empty, region.Size), region, GraphicsUnit.Pixel);
+            }
+            else graphics.CopyFromScreen(origin.X + region.Left, origin.Y + region.Top, 0, 0, region.Size);
             double seen = Now;
             Reading reading;
             Training found = Recognition.Read(capture, size.Height, only, ref hint, out reading);
@@ -688,7 +743,7 @@ sealed class Helper : Form
                     status = "Waiting for a workout.";
                     return 0;
                 }
-                status = "Waiting for a workout.";
+                status = background ? "Bound to game. Waiting for a background workout." : "Waiting for a workout.";
                 return 32;
             }
             if (version != generation || !active) return 1;
@@ -704,10 +759,10 @@ sealed class Helper : Form
                 status = "Treadmill detected. Tapping W.";
                 lock (inputLock)
                 {
-                    if (closing || !active || generation != version || !Native.PressW(hwnd)) return 16;
+                    if (closing || !active || generation != version || !(background ? Native.WindowInput(hwnd, true, true, Point.Empty) : Native.PressW(hwnd))) return 16;
                 }
                 try { Interlocked.Increment(ref taps); wait.Sleep(24); }
-                finally { Native.ReleaseW(); }
+                finally { if (background) Native.WindowInput(hwnd, true, false, Point.Empty); else Native.ReleaseW(); }
                 return 32;
             }
             // Discovery and tracking crops can have different horizontal origins.
@@ -727,10 +782,11 @@ sealed class Helper : Form
             }
             double due = timing.Deadline(reading, seen, Now);
             if (double.IsInfinity(due)) return 1;
+            Point hit = new Point(reading.Center, region.Top + hint);
             wait.Sleep(due - Now);
             lock (inputLock)
             {
-                if (closing || !active || generation != version || Now - due > 7 || !Native.Press(hwnd)) return 1;
+                if (closing || !active || generation != version || Now - due > 7 || !(background ? Native.WindowInput(hwnd, false, true, hit) : Native.Press(hwnd))) return 1;
             }
             try
             {
@@ -738,7 +794,7 @@ sealed class Helper : Form
                 Interlocked.Increment(ref clicks);
                 wait.Sleep(12);
             }
-            finally { Native.Release(); }
+            finally { if (background) Native.WindowInput(hwnd, false, false, hit); else Native.Release(); }
             return 0;
         }
         catch (System.ComponentModel.Win32Exception)
